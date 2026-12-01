@@ -35,7 +35,7 @@ def representar_tutores(tutores):
 
 
 @app.get("/pets")
-def listar_pets():
+def listarpets():
     sql = "SELECT id, nome, especie, tutorId FROM pets ORDER BY id"
     pets = executar_sql(sql)
 
@@ -45,11 +45,49 @@ def listar_pets():
     }
 
 @app.get("/tutores")
-def listar_tutores():
+def listartutores():
     sql = "SELECT id, nome, telefone FROM tutores ORDER BY id"
     tutores = executar_sql(sql)
 
     return {
         "dados": [representar_tutores(tutores) for tutores in tutores],
         "didatica": {"sql": sql, "parametros": []},
+    }
+
+@app.get("/tutores")
+def consultartutor(
+    id: str | None = Query(default=None, min_length=1, max_length=50),
+):
+    sql = "SELECT id, nome, telefone FROM tutores"
+    parametros = ()
+
+    if id is not None:
+        sql += " WHERE id = %s"
+        parametros = (id,)
+
+    sql += " ORDER BY id"
+    tutores = executar_sql(sql, parametros)
+
+    return {
+        "dados": [representar_tutores(tutores) for tutores in tutores],
+        "didatica": {"sql": sql, "parametros": list(parametros)},
+    }
+
+@app.get("/tutores")
+def consultarpet(
+    id: str | None = Query(default=None, min_length=1, max_length=50),
+):
+    sql = "SELECT id, nome, especie, tutorId FROM pets"
+    parametros = ()
+
+    if id is not None:
+        sql += " WHERE id = %s"
+        parametros = (id,)
+
+    sql += " ORDER BY id"
+    pets = executar_sql(sql, parametros)
+
+    return {
+        "dados": [representar_pets(pets) for pets in pets],
+        "didatica": {"sql": sql, "parametros": list(parametros)},
     }
