@@ -3,6 +3,9 @@ import logging
 from fastapi import FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
 from mysql.connector import Error as MySQLError
+from fastapi import FastAPI, HTTPException, Path, Query, Request, Response
+from database import executar_sql
+from schemas import ProdutoEntrada
 
 from database import executar_sql
 
@@ -73,7 +76,7 @@ def consultartutor(
         "didatica": {"sql": sql, "parametros": list(parametros)},
     }
 
-@app.get("/tutores")
+@app.get("/pets")
 def consultarpet(
     id: str | None = Query(default=None, min_length=1, max_length=50),
 ):
@@ -90,4 +93,73 @@ def consultarpet(
     return {
         "dados": [representar_pets(pets) for pets in pets],
         "didatica": {"sql": sql, "parametros": list(parametros)},
+    }
+
+from pydantic import BaseModel
+
+class TutoresEntrada(BaseModel):
+    nome: str
+    telefone: str
+
+class PetsEntrada(BaseModel):
+    nome: str
+    especie: str
+    tutorId: int
+
+@app.post("/tutores", status_code=201)
+def criartutor(tutores: TutoresEntrada, response: Response):
+    sql = """
+        INSERT INTO tutores (nome, telefone)
+        VALUES (%s, %s)
+    """.strip()
+
+    parametros = (tutores.nome, tutores.telefone)
+    resultado = executar_sql(sql, parametros, escrita=True)
+    tutores_id = resultado["id_gerado"]
+
+    response.headers["Location"] = f"/tutores/{tutores_id}"
+
+    return {
+        "dados": {
+            "id": tutores_id,
+            "nome": tutores.nome,
+            "telefone": tutores.telefone,
+        },
+        "didatica": {
+            "sql": sql,
+            "parametros": [
+                tutores.nome,
+                tutores.telefone,
+            ],
+        },
+    }
+
+@app.post("/pets", status_code=201)
+def criarpet(pets: PetsEntrada, response: Response):
+    sql = """
+        INSERT INTO pets (nome, especie, tutorId)
+        VALUES (%s, %s, %s)
+    """.strip()
+
+    parametros = (pets.nome, pets.especie, pets.tutorId)
+    resultado = executar_sql(sql, parametros, escrita=True)
+    pets_id = resultado["id_gerado"]
+
+    response.headers["Location"] = f"/pets/{pets_id}"
+
+    return {
+        "dados": {
+            "id": pets_id,
+            "nome": pets.nome,
+            "especie": pets.especie,
+            "tutorId": pets.tutorId,
+        },
+        "didatica": {
+            "sql": sql,
+            "parametros": [
+                pets.nome,
+                pets.especie,
+                pets.tutorId,
+            ],
+        },
     }
